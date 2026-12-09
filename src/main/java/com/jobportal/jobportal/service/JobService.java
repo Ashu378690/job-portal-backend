@@ -13,6 +13,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import com.jobportal.jobportal.dto.PageResponse;
+import com.jobportal.jobportal.entity.JobType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import java.util.Set;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -58,6 +66,30 @@ public class JobService {
 
     public List<JobResponse> getAllJobs() {
         return jobRepository.findAll().stream().map(this::toResponse).toList();
+    }
+
+    public PageResponse<JobResponse> searchJobs(String keyword, String location, JobType jobType,
+                                                Double minSalary, int page, int size,
+                                                String sortBy, String direction) {
+
+        Set<String> allowed = Set.of("postedAt", "salaryMin", "salaryMax", "title");
+        String sortField = allowed.contains(sortBy) ? sortBy : "postedAt";
+        Sort.Direction dir = "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
+
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50),
+                Sort.by(dir, sortField));
+
+        Page<Job> result = jobRepository.search(blankToNull(keyword), blankToNull(location),
+                jobType, minSalary, pageable);
+
+        List<JobResponse> content = result.getContent().stream().map(this::toResponse).toList();
+
+        return new PageResponse<>(content, result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages(), result.isLast());
+    }
+
+    private String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
     }
 
     public JobResponse getJobById(Long jobId) {
