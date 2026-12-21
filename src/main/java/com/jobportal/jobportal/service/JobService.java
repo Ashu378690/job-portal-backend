@@ -9,6 +9,7 @@ import com.jobportal.jobportal.exception.ResourceNotFoundException;
 import com.jobportal.jobportal.repository.CompanyRepository;
 import com.jobportal.jobportal.repository.JobRepository;
 import com.jobportal.jobportal.repository.UserRepository;
+import com.jobportal.jobportal.repository.ApplicationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.Set;
 
 import java.time.LocalDateTime;
@@ -31,6 +33,7 @@ public class JobService {
     private final JobRepository jobRepository;
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
+    private final ApplicationRepository applicationRepository;
 
     // ---------- Recruiter ----------
 
@@ -57,8 +60,10 @@ public class JobService {
         return toResponse(jobRepository.save(job));
     }
 
+    @Transactional
     public void delete(String email, Long jobId) {
         Job job = findOwnedJob(email, jobId);
+        applicationRepository.deleteAll(applicationRepository.findByJobId(jobId));
         jobRepository.delete(job);
     }
 
